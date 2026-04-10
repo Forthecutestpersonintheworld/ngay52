@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Châu ngủ ngon</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+    background: radial-gradient(ellipse at bottom, #1a2a4f 0%, #0b1633 40%, #050a1a 100%);
+    font-family: 'Pacifico', cursive;
+}
+
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+.message{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    text-align: center;
+    font-size: clamp(34px, 8vw, 70px);
+    color: #fff3dc;
+    opacity: 0;
+    transition: opacity 2s ease;
+    z-index: 5;
+}
+
+.player {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+}
+
+button {
+    padding: 14px 36px;
+    border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.08);
+    color: #e8f0ff;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="message" id="message">
+Yêu Châu lắm 𓍢ִ໋🌷͙֒
+Chúc Châu ngủ ngoan ❤️
+</div>
+
+<div class="player">
+<button id="btn">▶ Play</button>
+</div>
+
+<audio id="audio" src="1.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const audio = document.getElementById("audio");
+const btn = document.getElementById("btn");
+const message = document.getElementById("message");
+
+let stars = [], clouds = [], hearts = [];
+let isPlaying = false;
+let glowPower = 0;
+
+/* SAO */
+function createStars(count){
+    stars = [];
+    for(let i=0;i<count;i++){
+        stars.push({
+            x: Math.random()*canvas.width,
+            y: Math.random()*canvas.height,
+            size: Math.random()*1.8+0.4,
+            twinkle: Math.random()*0.03
+        });
+    }
+}
+createStars(350);
+
+/* MÂY ĐẸP */
+function createClouds(){
+    clouds = [];
+    for(let i=0;i<6;i++){
+        clouds.push({
+            x: Math.random()*canvas.width,
+            y: Math.random()*canvas.height*0.5,
+            speed: Math.random()*0.15+0.05,
+            size: Math.random()*200+150,
+            opacity: Math.random()*0.08+0.04
+        });
+    }
+}
+createClouds();
+
+/* TIM PIXEL */
+setInterval(()=>{
+    if(isPlaying){
+        hearts.push({
+            x: Math.random()*canvas.width,
+            y: canvas.height,
+            size: Math.random()*2+2,
+            speed: Math.random()*1+0.5
+        });
+    }
+},700);
+
+function drawPixelHeart(x,y,size){
+    ctx.fillStyle = "#ff6b9e";
+    const p = [
+        [1,1,0,0,1,1],
+        [1,1,1,1,1,1],
+        [1,1,1,1,1,1],
+        [0,1,1,1,1,0],
+        [0,0,1,1,0,0],
+        [0,0,0,0,0,0]
+    ];
+    for(let i=0;i<p.length;i++){
+        for(let j=0;j<p[i].length;j++){
+            if(p[i][j]){
+                ctx.fillRect(x+j*size,y+i*size,size,size);
+            }
+        }
+    }
+}
+
+/* VẼ */
+function draw(){
+    requestAnimationFrame(draw);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    glowPower += (isPlaying ? 0.01 : -0.01);
+    glowPower = Math.max(0, Math.min(glowPower,1));
+
+    /* SƯƠNG */
+    let gradient = ctx.createRadialGradient(
+        canvas.width/2, canvas.height/2, 0,
+        canvas.width/2, canvas.height/2, canvas.width
+    );
+    gradient.addColorStop(0,"rgba(120,170,255,"+(glowPower*0.2)+")");
+    gradient.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    /* TRĂNG */
+    let mx = canvas.width*0.8;
+    let my = canvas.height*0.2;
+    let mgrad = ctx.createRadialGradient(mx,my,10,mx,my,80);
+    mgrad.addColorStop(0,"rgba(255,255,220,0.9)");
+    mgrad.addColorStop(1,"rgba(255,255,220,0)");
+    ctx.fillStyle = mgrad;
+    ctx.beginPath();
+    ctx.arc(mx,my,80,0,Math.PI*2);
+    ctx.fill();
+
+    /* MÂY MỀM */
+    ctx.save();
+    ctx.filter = "blur(30px)";
+    for(let c of clouds){
+        ctx.globalAlpha = c.opacity;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.size, 0, Math.PI*2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(c.x+80, c.y+20, c.size*0.8, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(c.x-80, c.y+10, c.size*0.7, 0, Math.PI*2);
+        ctx.fill();
+
+        c.x += c.speed;
+        if(c.x > canvas.width+200) c.x = -200;
+    }
+    ctx.restore();
+
+    /* SAO */
+    for(let s of stars){
+        s.size += s.twinkle;
+        if(s.size > 2.5 || s.size < 0.5) s.twinkle *= -1;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size*(1+glowPower*0.5), 0, Math.PI*2);
+        ctx.fillStyle = "rgba(200,220,255,0.9)";
+        ctx.fill();
+    }
+
+    /* TIM PIXEL */
+    for(let h of hearts){
+        drawPixelHeart(h.x,h.y,h.size);
+        h.y -= h.speed;
+    }
+
+    /* CHỮ */
+    if(isPlaying){
+        message.style.opacity = 1;
+        message.style.transform =
+        "translate(-50%, -50%) translateY("+Math.sin(Date.now()*0.002)*8+"px)";
+        
+        message.style.textShadow =
+        "0 0 "+(20+Math.sin(Date.now()*0.003)*10)+"px rgba(255,220,180,0.8)";
+    } else {
+        message.style.opacity = 0;
+        message.style.transform = "translate(-50%, -50%)";
+    }
+}
+draw();
+
+/* PLAY */
+btn.addEventListener("click", () => {
+    if(audio.paused){
+        audio.play();
+        btn.innerText = "❚❚ Pause";
+        isPlaying = true;
+    } else {
+        audio.pause();
+        btn.innerText = "▶ Play";
+        isPlaying = false;
+    }
+});
+
+/* RESIZE */
+window.addEventListener("resize",()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    createStars(350);
+    createClouds();
+});
+</script>
+
+</body>
+</html>
